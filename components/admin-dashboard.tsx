@@ -1,14 +1,15 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 type C = {id:string;title:string;slug:string;description:string|null;cover_image:string|null;is_published:boolean;sort_order:number};
 type I = {id:string;title:string;slug:string;collection_id:string;is_published:boolean;is_featured:boolean;main_image:string|null;images?:string[];collections?:{title:string}|null};
 export function AdminDashboard({email,collections:initialC,items:initialI}:{email:string;collections:C[];items:I[]}) {
   const [collections,setCollections]=useState(initialC); const [items,setItems]=useState(initialI);
   const [tab,setTab]=useState<"items"|"collections">("items"); const [message,setMessage]=useState("");
   const [editingC,setEditingC]=useState<C|null>(null); const [editingI,setEditingI]=useState<I|null>(null);
-  const [busy,setBusy]=useState(false); const supabase=createClient();
-  async function signOut(){await supabase.auth.signOut();window.location.href="/admin";}
+  const [busy,setBusy]=useState(false); const supabase=createClient(); const router=useRouter();
+  async function signOut(){await supabase.auth.signOut();router.refresh();}
   async function saveCollection(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setMessage("");const fd=new FormData(e.currentTarget);
     const payload={title:String(fd.get("title")),slug:String(fd.get("slug")),description:String(fd.get("description"))||null,cover_image:String(fd.get("cover_image"))||null,is_published:fd.get("is_published")==="on",sort_order:Number(fd.get("sort_order")||0)};
     const result=editingC?await supabase.from("collections").update(payload).eq("id",editingC.id).select().single():await supabase.from("collections").insert(payload).select().single();
@@ -16,7 +17,7 @@ export function AdminDashboard({email,collections:initialC,items:initialI}:{emai
     setBusy(false);
   }
   async function saveItem(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setMessage("");const fd=new FormData(e.currentTarget);
-    let main_image=String(fd.get("main_image")||"");let gallery_images:string[]=[];const upload=fd.get("image_file") as File;const galleryFiles=fd.getAll("gallery_files") as File[];
+    let main_image=String(fd.get("main_image")||"");const gallery_images:string[]=[];const upload=fd.get("image_file") as File;
     if(upload && upload.size){const ext=upload.name.split(".").pop()||"jpg";const path=`items/${crypto.randomUUID()}.${ext}`;
       const up=await supabase.storage.from("collection-images").upload(path,upload,{upsert:false});
       if(up.error){setMessage(up.error.message);setBusy(false);return;}
@@ -27,7 +28,7 @@ export function AdminDashboard({email,collections:initialC,items:initialI}:{emai
     if(result.error)setMessage(result.error.message);else{setItems(old=>editingI?old.map(x=>x.id===result.data.id?result.data:x):[result.data,...old]);setEditingI(null);setMessage("Item saved.");}
     setBusy(false);
   }
-  async function remove(table:"items"|"collections",id:string){if(!confirm("Permanently delete this record?"))return;const {error}=await supabase.from(table).delete().eq("id",id);if(error)setMessage(error.message);else{table==="items"?setItems(x=>x.filter(y=>y.id!==id)):setCollections(x=>x.filter(y=>y.id!==id));setMessage("Deleted.");}}
+  async function remove(table:"items"|"collections",id:string){if(!confirm("Permanently delete this record?"))return;const {error}=await supabase.from(table).delete().eq("id",id);if(error)setMessage(error.message);else{if(table==="items")setItems(x=>x.filter(y=>y.id!==id));else setCollections(x=>x.filter(y=>y.id!==id));setMessage("Deleted.");}}
   return <main className="admin-shell"><div className="admin-top"><div><p className="eyebrow">LIUSTRA / CONTENT MANAGEMENT</p><h1>Archive desk<span>.</span></h1><p className="admin-email">Signed in as {email}</p></div><button className="button-outline" onClick={signOut}>Sign out</button></div>
     <div className="admin-stats"><div><strong>{collections.length}</strong><span>Collections</span></div><div><strong>{items.length}</strong><span>Objects</span></div><div><strong>{items.filter(x=>x.is_published).length}</strong><span>Published objects</span></div></div>
     <div className="admin-tabs"><button className={tab==="items"?"active":""} onClick={()=>{setTab("items");setMessage("");}}>Objects</button><button className={tab==="collections"?"active":""} onClick={()=>{setTab("collections");setMessage("");}}>Collections</button></div>
