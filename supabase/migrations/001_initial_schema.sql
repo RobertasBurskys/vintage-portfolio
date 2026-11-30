@@ -65,6 +65,11 @@ drop policy if exists "Authenticated users manage items" on public.items;
 create policy "Authenticated users manage items" on public.items
   for all to authenticated using (true) with check (true);
 
+-- RLS policies filter rows but do not grant SQL table privileges.
+grant usage on schema public to anon, authenticated;
+grant select on public.collections, public.items to anon;
+grant select, insert, update, delete on public.collections, public.items to authenticated;
+
 -- Public image bucket. Use non-guessable filenames for uploaded assets.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('collection-images', 'collection-images', true, 15728640,

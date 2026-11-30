@@ -7,7 +7,7 @@ export default async function CollectionPage({ params }: { params: Promise<{slug
   if (!collection) notFound();
   const items = await getItems(collection.id);
   return <main className="page-shell"><div className="breadcrumb"><Link href="/collections">Collections</Link> / {collection.title}</div>
-    <section className="collection-hero">{collection.cover_image && <img src={collection.cover_image} alt={collection.title}/>}
+    <section className="collection-hero">
       <div><p className="eyebrow">THE LIUSTRA ARCHIVE / COLLECTION</p><h1>{collection.title}<span>.</span></h1><p>{collection.description}</p></div>
     </section>
     <div className="section-heading listing-heading"><div><p className="eyebrow">THE OBJECTS</p><h2>Within this collection</h2></div><span className="count-label">{items.length} {items.length === 1 ? "OBJECT" : "OBJECTS"}</span></div>

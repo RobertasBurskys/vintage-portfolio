@@ -10,6 +10,27 @@ export type Item = {
   material: string | null; dimensions: string | null; main_image: string | null;
   images: string[]; is_published: boolean; is_featured: boolean; sort_order: number;
 };
+
+export function getCollectionImageMap(items: Item[], limit = 4) {
+  const imagesByCollection = new Map<string, string[]>();
+
+  for (const item of items) {
+    const images = imagesByCollection.get(item.collection_id) ?? [];
+    const sources = [item.main_image, ...item.images].filter(
+      (source): source is string => Boolean(source),
+    );
+
+    for (const source of sources) {
+      if (images.length >= limit) break;
+      if (!images.includes(source)) images.push(source);
+    }
+
+    imagesByCollection.set(item.collection_id, images);
+  }
+
+  return imagesByCollection;
+}
+
 export async function getCollections(publishedOnly = true) {
   const supabase = await createClient();
   let query = supabase.from("collections").select("*").order("sort_order").order("created_at", { ascending: false });
